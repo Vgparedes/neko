@@ -88,7 +88,7 @@ export const categorias: { id: Categoria | "todo"; nombre: string }[] = [
 ];
 
 const BLANCA = { nombre: "Blanca", hex: "#f4f2ec" };
-const NEGRA = { nombre: "Negra", hex: "#1f1d1b" };
+const NEGRA = { nombre: "Negra", hex: "#141312" };
 
 export const productos: Producto[] = [
   {
@@ -176,7 +176,7 @@ export const productos: Producto[] = [
     maqueta: "bolsa",
     colores: [
       { nombre: "Cruda", hex: "#e8dcc4", nota: "Lienzo." },
-      { nombre: "Negra", hex: "#1f1d1b", nota: "Gabardina." },
+      { nombre: "Negra", hex: "#141312", nota: "Gabardina." },
       { nombre: "De color", hex: "#3f5a7a", nota: "Gabardina. Consultá los colores disponibles." },
     ],
     ficha: [["Tela", "Lienzo (cruda) o gabardina (negra y de color)"], ["Estampado", "DTF"]],

@@ -4,6 +4,23 @@ import { Sello } from "./Identidad";
 /* Maquetas dibujadas de remera y taza (mientras no haya fotos reales).
    Los diseños estampados toman el color de acento, así se ven con cualquier paleta. */
 
+/** Color de lo "negro" de los diseños: en telas oscuras pasa a crema (lo define Estampado con --tinta-estampa) */
+const TINTA = "var(--tinta-estampa, #161412)";
+
+/** Recuadro para el diseño a medida (todavía no existe: lo diseña Neko). Mide `w x h`. */
+export function DisenoAMedida({ w = 120, h = 130 }: { w?: number; h?: number }) {
+  return (
+    <g style={{ color: TINTA }}>
+      <rect x="3" y="3" width={w - 6} height={h - 6} rx="10" fill="none" stroke="currentColor" strokeWidth="2.5" strokeDasharray="7 6" />
+      <g transform={`translate(${w / 2 - 12} ${h / 2 - 34})`} fill="none" stroke="var(--acento)" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M16 3l5 5L9 20H4v-5L16 3Z" /><path d="M13 6l5 5" />
+      </g>
+      <text x={w / 2} y={h / 2 + 8} textAnchor="middle" fill="currentColor" fontFamily="Chivo, Arial, sans-serif" fontWeight="600" fontSize="11" letterSpacing="2">TU DISEÑO</text>
+      <text x={w / 2} y={h / 2 + 24} textAnchor="middle" fill="currentColor" fontFamily="Chivo, Arial, sans-serif" fontWeight="600" fontSize="11" letterSpacing="2">A MEDIDA</text>
+    </g>
+  );
+}
+
 /** Diseño de ejemplo para la remera: sol a rayas con un gato sentado adelante. Mide 120 x 130. */
 export function DisenoGato() {
   const id = useId().replace(/:/g, "");
@@ -22,11 +39,11 @@ export function DisenoGato() {
       </g>
       {/* gato sentado de espaldas */}
       <path
-        fill="#161412"
+        style={{ fill: TINTA }}
         d="M60 40c-3 0-5 1-6.5 2.5L49 36l-.6 10.5C45 50 43.5 55 43.5 61c0 8 3 14 6 19-5 3-8 8-8 14 0 4 3 6 7 6h24c4 0 7-2 7-6 0-6-3-11-8-14 3-5 6-11 6-19 0-6-1.5-11-4.9-14.5L71 36l-4.5 6.5C65 41 63 40 60 40Z"
       />
-      <path fill="none" stroke="#161412" strokeWidth="4" strokeLinecap="round" d="M78 98c10 0 14-6 12-13" />
-      <text x="60" y="124" textAnchor="middle" fill="#161412" fontFamily="Chivo, Arial, sans-serif" fontWeight="500" fontSize="13" letterSpacing="5">NEKO</text>
+      <path fill="none" style={{ stroke: TINTA }} strokeWidth="4" strokeLinecap="round" d="M78 98c10 0 14-6 12-13" />
+      <text x="60" y="124" textAnchor="middle" style={{ fill: TINTA }} fontFamily="Chivo, Arial, sans-serif" fontWeight="500" fontSize="13" letterSpacing="5">NEKO</text>
     </g>
   );
 }
@@ -42,7 +59,7 @@ export function DisenoTaza() {
         <ellipse cx="19.4" cy="8.4" rx="2.6" ry="3.4" transform="rotate(8 19.4 8.4)" />
         <ellipse cx="24.4" cy="13.2" rx="2.5" ry="3.2" transform="rotate(22 24.4 13.2)" />
       </g>
-      <text x="45" y="76" textAnchor="middle" fill="#161412" fontFamily="'Cormorant Garamond', Georgia, serif" fontStyle="italic" fontWeight="600" fontSize="22">buen día</text>
+      <text x="45" y="76" textAnchor="middle" style={{ fill: TINTA }} fontFamily="'Cormorant Garamond', Georgia, serif" fontStyle="italic" fontWeight="600" fontSize="22">buen día</text>
     </g>
   );
 }
@@ -58,33 +75,28 @@ export const esClaro = (h: string) => {
   return 0.299 * r + 0.587 * g + 0.114 * b > 150;
 };
 
-/** Lo que sube la persona: imagen, tamaño (1 = ocupa el área) y corrimiento vertical en px */
-export type Estampa = { src: string; escala: number; alto: number };
+/** Cómo va el estampado: imagen (si no hay, se usa el diseño de ejemplo), tamaño (1 = ocupa el área),
+ *  corrimiento vertical (alto) y horizontal (x) en px. */
+export type Estampa = { src?: string; escala: number; alto: number; x?: number };
 
-/** Dibuja en un área de estampado la imagen subida o, si no hay, el diseño de ejemplo (que mide `ancho x alto`). */
+/** Dibuja en un área de estampado la imagen (o el diseño de ejemplo, que mide `ejemploMedida`),
+ *  con el tamaño y la posición de `estampa`. */
 function Estampado({ x, y, w, h, estampa, ejemplo, ejemploMedida = [120, 130], claro = true }: {
   x: number; y: number; w: number; h: number;
   estampa?: Estampa; ejemplo: React.ReactNode; ejemploMedida?: [number, number]; claro?: boolean;
 }) {
   // En telas claras el estampado se "mete" con multiply; en oscuras va normal (si no, desaparece)
-  const mezcla = { mixBlendMode: claro ? "multiply" : "normal" } as const;
-  if (estampa) {
-    const ew = w * estampa.escala;
-    const eh = h * estampa.escala;
-    return (
-      <image
-        href={estampa.src}
-        x={x + (w - ew) / 2}
-        y={y + estampa.alto}
-        width={ew}
-        height={eh}
-        preserveAspectRatio="xMidYMin meet"
-        style={mezcla}
-      />
-    );
+  const mezcla = { mixBlendMode: claro ? "multiply" : "normal", ...(claro ? {} : { "--tinta-estampa": "#f5f2ec" }) } as React.CSSProperties;
+  const e = estampa ?? { escala: 1, alto: 0 };
+  const ew = w * e.escala;
+  const eh = h * e.escala;
+  const ex = x + (w - ew) / 2 + (e.x ?? 0);
+  const ey = y + e.alto;
+  if (e.src) {
+    return <image href={e.src} x={ex} y={ey} width={ew} height={eh} preserveAspectRatio="xMidYMin meet" style={mezcla} />;
   }
   return (
-    <svg x={x} y={y} width={w} height={h} viewBox={`0 0 ${ejemploMedida[0]} ${ejemploMedida[1]}`} overflow="visible" style={mezcla}>
+    <svg x={ex} y={ey} width={ew} height={eh} viewBox={`0 0 ${ejemploMedida[0]} ${ejemploMedida[1]}`} overflow="visible" style={mezcla}>
       {ejemplo}
     </svg>
   );
@@ -104,8 +116,9 @@ export function Remera({ color = "#f4f2ec", lado = "frente", estampa, ejemplo = 
     <g>
       <defs>
         <linearGradient id={`tela-${id}`} x1="0" y1="0" x2=".35" y2="1">
-          <stop offset="0" stopColor={mezclar(color, "#ffffff", claro ? 0.4 : 0.1)} />
-          <stop offset="1" stopColor={mezclar(color, "#000000", claro ? 0.11 : 0.25)} />
+          {/* en telas oscuras casi sin brillo arriba: si no, la negra se ve gris */}
+          <stop offset="0" stopColor={mezclar(color, "#ffffff", claro ? 0.4 : 0.02)} />
+          <stop offset="1" stopColor={mezclar(color, "#000000", claro ? 0.11 : 0.45)} />
         </linearGradient>
         {/* sombra en los costados para que se vea con volumen */}
         <linearGradient id={`costados-${id}`} x1="0" y1="0" x2="1" y2="0">
@@ -120,13 +133,13 @@ export function Remera({ color = "#f4f2ec", lado = "frente", estampa, ejemplo = 
       <g clipPath={`url(#recorte-${id})`}>
         <path d={cuerpo} fill={`url(#costados-${id})`} />
         {/* pliegues suaves */}
-        <g fill="none" stroke={linea} strokeLinecap="round">
+        <g fill="none" stroke={linea} strokeLinecap="round" opacity={claro ? 1 : 0.4}>
           <path d="M120 150c10 60 6 150-4 240" strokeOpacity=".05" strokeWidth="18" />
           <path d="M282 160c-8 70-4 150 6 230" strokeOpacity=".06" strokeWidth="16" />
           <path d="M150 360c30 14 70 16 104 4" strokeOpacity=".05" strokeWidth="10" />
         </g>
         {/* costuras de las mangas y el ruedo */}
-        <g fill="none" stroke={linea} strokeOpacity=".16" strokeWidth="1.4">
+        <g fill="none" stroke={linea} strokeOpacity={claro ? 0.16 : 0.08} strokeWidth="1.4">
           <path d="M100 46C94 80 92 104 90 128" />
           <path d="M300 46C306 80 308 104 310 128" />
           <path d="M70 160Q40 150 22 134" strokeDasharray="3 3" />
@@ -138,6 +151,8 @@ export function Remera({ color = "#f4f2ec", lado = "frente", estampa, ejemplo = 
           <Estampado x={140} y={lado === "frente" ? 112 : 84} w={120} h={130} estampa={estampa} ejemplo={ejemplo} claro={claro} />
         </g>
       </g>
+      {/* filo de luz en el borde: en telas oscuras separa la remera del fondo */}
+      {!claro && <path d={cuerpo} fill="none" stroke="#fff" strokeOpacity=".14" strokeWidth="1.4" />}
       {/* cuello acanalado */}
       <path d={`M152 28${escote}`} fill="none" stroke={mezclar(color, "#000000", claro ? 0.16 : 0.3)} strokeWidth="10" strokeLinecap="round" />
     </g>

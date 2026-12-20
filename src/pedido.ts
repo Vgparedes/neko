@@ -10,7 +10,10 @@ export type Item = {
   talle?: string;
   lado?: "frente" | "espalda";
   cantidad: number;
-  archivo?: string; // nombre del archivo del diseño
+  archivo?: string; // nombre del archivo del diseño (o "Diseño de Neko: …")
+  deNeko?: boolean; // el diseño es uno de los de Neko: no hace falta mandarlo
+  aMedida?: boolean; // diseño a medida: lo diseña Neko a partir de la idea
+  estilo?: string; // ubicación elegida (ej: "Logo en el pecho")
   nota?: string;
   src?: string;
 };
@@ -57,11 +60,14 @@ export function describir(i: Item) {
 export function linkPedido(items: Item[]) {
   const renglones = items.map((i, n) => {
     let r = `${n + 1}. ${describir(i)}`;
-    r += i.archivo ? `\n   Diseño: ${i.archivo}` : "\n   Diseño: lo charlamos";
+    r += i.archivo
+      ? `\n   Diseño: ${i.archivo.replace("Diseño de Neko: ", "de Neko, ").replace("Diseño a medida: ", "a medida. Idea: ")}`
+      : "\n   Diseño: lo charlamos";
+    if (i.estilo) r += `\n   Ubicación: ${i.estilo}`;
     if (i.nota) r += `\n   Nota: ${i.nota}`;
     return r;
   });
-  const conDiseno = items.some((i) => i.archivo);
+  const conDiseno = items.some((i) => i.archivo && !i.deNeko && !i.aMedida);
   const mensaje = [
     "¡Hola Neko! Quiero hacer este pedido:",
     "",
