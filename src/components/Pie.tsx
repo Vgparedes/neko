@@ -53,9 +53,14 @@ export function Pie() {
           <span>© {new Date().getFullYear()} {sitio.nombre} · Estampados a pedido en CABA y Avellaneda</span>
           <span className="inline-flex items-center gap-3">
             Página creada por
-            <a href={SITIO_KRSP || undefined} target="_blank" rel="noopener" aria-label="KRSp" className="inline-flex min-h-11 items-center">
+            {/* es link solo cuando KRSp tenga página (SITIO_KRSP en contenido.ts); un link sin dirección baja el SEO */}
+            {SITIO_KRSP ? (
+              <a href={SITIO_KRSP} target="_blank" rel="noopener" aria-label="KRSp" className="inline-flex min-h-11 items-center">
+                <img src={`${base}img/logos/logo-krsp.png`} alt="KRSp" width={113} height={24} loading="lazy" className="h-6 w-auto" />
+              </a>
+            ) : (
               <img src={`${base}img/logos/logo-krsp.png`} alt="KRSp" width={113} height={24} loading="lazy" className="h-6 w-auto" />
-            </a>
+            )}
           </span>
         </div>
       </div>

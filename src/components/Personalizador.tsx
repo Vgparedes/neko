@@ -157,6 +157,20 @@ export function Personalizador({ productoId, setProductoId, alAgregar }: {
     lector.readAsDataURL(archivo);
   }
 
+  // Controles de tamaño y altura (se usan en dos lugares según la pantalla)
+  const ajustes = src || fuente === "medida" ? (
+              <div className="mt-4 grid gap-4 rounded-2xl border border-white/10 px-5 py-4 min-[520px]:grid-cols-2">
+                <label className="grid gap-2 text-[.95rem]">
+                  <span className="flex justify-between"><span>Tamaño</span><span className="font-mono text-white/70">{Math.round(escala * 100)} %</span></span>
+                  <input type="range" min={0.4} max={1.6} step={0.02} value={escala} onChange={(e) => { setEscala(Number(e.target.value)); if (!doble) setEstilo(undefined); }} className="h-11 accent-[var(--acento-claro)]" />
+                </label>
+                <label className="grid gap-2 text-[.95rem]">
+                  <span className="flex justify-between"><span>Altura</span><span className="font-mono text-white/70">{corrimiento > 0 ? "+" : ""}{corrimiento}</span></span>
+                  <input type="range" min={-40} max={60} step={1} value={corrimiento} onChange={(e) => { setCorrimiento(Number(e.target.value)); if (!doble) setEstilo(undefined); }} className="h-11 accent-[var(--acento-claro)]" />
+                </label>
+              </div>
+  ) : null;
+
   // Numeración de los pasos (algunos no aparecen en todos los productos)
   let n = 0;
   const siguiente = () => ++n;
@@ -184,7 +198,7 @@ export function Personalizador({ productoId, setProductoId, alAgregar }: {
   }
 
   return (
-    <section id="personaliza" className="oscuro sec-pad overflow-hidden">
+    <section id="personaliza" className="oscuro sec-pad overflow-clip">
       <Ruido id="ruido-personaliza" />
       <div className="ancho">
         {/* Encabezado a lo ancho: título a la izquierda, bajada a la derecha (alineadas abajo) */}
@@ -201,12 +215,13 @@ export function Personalizador({ productoId, setProductoId, alAgregar }: {
         <div className="mt-12 grid gap-10 min-[1000px]:grid-cols-[1.05fr_1fr] min-[1000px]:gap-x-[clamp(40px,5vw,88px)]">
           <div className="grid content-start gap-5 max-[999px]:contents">
           {/* ---------- Vista previa ---------- */}
-          <div className="max-[999px]:order-1">
+          {/* en celu queda fija arriba mientras se recorren los pasos */}
+          <div className="max-[999px]:sticky max-[999px]:top-0 max-[999px]:z-20 max-[999px]:order-1 max-[999px]:-mx-(--gutter) max-[999px]:bg-negro/95 max-[999px]:px-(--gutter) max-[999px]:py-2 max-[999px]:backdrop-blur-sm">
             <div
               onDragOver={(e) => { e.preventDefault(); setArrastrando(true); }}
               onDragLeave={() => setArrastrando(false)}
               onDrop={(e) => { e.preventDefault(); setArrastrando(false); leerArchivo(e.dataTransfer.files[0]); }}
-              className={`relative grid aspect-square place-items-center overflow-hidden rounded-3xl border min-[1000px]:aspect-[2/3] min-[1280px]:aspect-[4/5] bg-carbon bg-[radial-gradient(circle_at_50%_42%,rgba(255,148,102,.16),transparent_62%)] ${arrastrando ? "border-dashed border-acento-claro" : "border-white/10"}`}
+              className={`relative grid place-items-center overflow-hidden rounded-3xl border max-[999px]:h-[min(34svh,300px)] min-[1000px]:aspect-[2/3] min-[1280px]:aspect-[4/5] bg-carbon bg-[radial-gradient(circle_at_50%_42%,rgba(255,148,102,.16),transparent_62%)] ${arrastrando ? "border-dashed border-acento-claro" : "border-white/10"}`}
             >
               {doble ? (
                 // Dos caras: remera = logo chico adelante + espalda grande; taza = el mismo diseño de los dos lados
@@ -230,19 +245,8 @@ export function Personalizador({ productoId, setProductoId, alAgregar }: {
               {arrastrando && <p className="absolute inset-x-0 bottom-6 text-center font-medium">Soltá la imagen acá</p>}
             </div>
 
-            {/* ajuste fino a mano (tamaño y altura) */}
-            {src && (
-              <div className="mt-4 grid gap-4 rounded-2xl border border-white/10 px-5 py-4 min-[520px]:grid-cols-2">
-                <label className="grid gap-2 text-[.95rem]">
-                  <span className="flex justify-between"><span>Tamaño</span><span className="font-mono text-white/70">{Math.round(escala * 100)} %</span></span>
-                  <input type="range" min={0.4} max={1.6} step={0.02} value={escala} onChange={(e) => { setEscala(Number(e.target.value)); if (!doble) setEstilo(undefined); }} className="h-11 accent-[var(--acento-claro)]" />
-                </label>
-                <label className="grid gap-2 text-[.95rem]">
-                  <span className="flex justify-between"><span>Altura</span><span className="font-mono text-white/70">{corrimiento > 0 ? "+" : ""}{corrimiento}</span></span>
-                  <input type="range" min={-40} max={60} step={1} value={corrimiento} onChange={(e) => { setCorrimiento(Number(e.target.value)); if (!doble) setEstilo(undefined); }} className="h-11 accent-[var(--acento-claro)]" />
-                </label>
-              </div>
-            )}
+            {/* ajuste fino a mano: en compu acá abajo; en celu va dentro de los pasos (la vista previa queda fija arriba) */}
+            <div className="max-[999px]:hidden">{ajustes}</div>
           </div>
 
           {/* ---------- Resumen y botón ---------- */}
@@ -378,6 +382,8 @@ export function Personalizador({ productoId, setProductoId, alAgregar }: {
               )}
             </Paso>
 
+            {!estilos && <div className="-mt-3 min-[1000px]:hidden">{ajustes}</div>}
+
             {estilos && (
               <Paso n={siguiente()} titulo="Ubicación">
                 <div role="group" aria-label="Ubicación del estampado" className="flex flex-wrap gap-2">
@@ -385,7 +391,8 @@ export function Personalizador({ productoId, setProductoId, alAgregar }: {
                     <Chip key={e.nombre} elegido={estilo === e.nombre} alTocar={() => aplicarEstilo(e)}>{e.nombre}</Chip>
                   ))}
                 </div>
-                {!estilo && <p className="mt-3 text-[.95rem] text-white/65">Ajustado a mano con los controles de la vista previa.</p>}
+                {!estilo && <p className="mt-3 text-[.95rem] text-white/65">Ajustado a mano con los controles de tamaño y altura.</p>}
+                <div className="min-[1000px]:hidden">{ajustes}</div>
                 {estilos.find((e) => e.nombre === estilo)?.aclaracion && (
                   <p className="mt-3 text-[.95rem] text-white/65">{estilos.find((e) => e.nombre === estilo)!.aclaracion}</p>
                 )}
