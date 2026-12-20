@@ -39,7 +39,11 @@ function Paso({ n, titulo, children }: { n: number; titulo: string; children: Re
 
 /** Estilos de estampado (ubicación y tamaño) según el producto.
  *  "doble" = espalda grande + logo chico adelante (la vista previa muestra las dos caras). */
-type EstiloEstampa = { nombre: string; escala: number; alto: number; x: number; lado?: "frente" | "espalda"; doble?: boolean };
+type EstiloEstampa = {
+  nombre: string; escala: number; alto: number; x: number;
+  lado?: "frente" | "espalda"; doble?: boolean; vuelta?: boolean;
+  aclaracion?: string; // se muestra debajo de los botones cuando está elegido
+};
 const ESTILOS: Partial<Record<Producto["maqueta"], EstiloEstampa[]>> = {
   remera: [
     { nombre: "Logo en el pecho", escala: 0.36, alto: -8, x: 36, lado: "frente" },
@@ -55,7 +59,7 @@ const ESTILOS: Partial<Record<Producto["maqueta"], EstiloEstampa[]>> = {
   ],
   taza: [
     { nombre: "Centrado", escala: 1, alto: 0, x: 0 },
-    { nombre: "Grande, de lado a lado", escala: 1.3, alto: -14, x: 0 },
+    { nombre: "Toda la vuelta", escala: 0.9, alto: 4, x: 0, vuelta: true, aclaracion: "El diseño se repite alrededor de toda la taza, no solo adelante." },
   ],
 };
 const PECHO = ESTILOS.remera![0];
@@ -86,6 +90,7 @@ export function Personalizador({ productoId, setProductoId, alAgregar }: {
   const [posX, setPosX] = useState(0);
   const [estilo, setEstilo] = useState<string>();
   const [doble, setDoble] = useState(false);
+  const [vuelta, setVuelta] = useState(false);
   const [aviso, setAviso] = useState<string>();
   const [arrastrando, setArrastrando] = useState(false);
   const archivoRef = useRef<HTMLInputElement>(null);
@@ -97,6 +102,7 @@ export function Personalizador({ productoId, setProductoId, alAgregar }: {
     setPosX(e?.x ?? 0);
     setEstilo(e?.nombre);
     setDoble(!!e?.doble);
+    setVuelta(!!e?.vuelta);
     setLado(e?.lado ?? "frente");
   }
 
@@ -114,7 +120,7 @@ export function Personalizador({ productoId, setProductoId, alAgregar }: {
   // En telas o tazas oscuras lo negro de los diseños de Neko pasa a crema (la base A4 es siempre blanca)
   const oscuro = p.maqueta !== "base" && !esClaro(color.hex);
   const src = fuente === "neko" ? srcDiseno(diseno, oscuro) : fuente === "propio" ? imagen?.src : undefined;
-  const estampa: Estampa = { src, escala, alto: corrimiento, x: posX };
+  const estampa: Estampa = { src, escala, alto: corrimiento, x: posX, vuelta };
   const talleValido = (t: { soloCon?: string }) => !t.soloCon || t.soloCon === color.nombre;
   const faltaTalle = !!p.talles && !talle;
   const rotulo = fuente === "neko" ? `Diseño de Neko: ${diseno.nombre}` : fuente === "medida" ? "Diseño a medida" : imagen ? "Tu diseño" : "Diseño de ejemplo";
@@ -379,6 +385,9 @@ export function Personalizador({ productoId, setProductoId, alAgregar }: {
                   ))}
                 </div>
                 {!estilo && <p className="mt-3 text-[.95rem] text-white/65">Ajustado a mano con los controles de la vista previa.</p>}
+                {estilos.find((e) => e.nombre === estilo)?.aclaracion && (
+                  <p className="mt-3 text-[.95rem] text-white/65">{estilos.find((e) => e.nombre === estilo)!.aclaracion}</p>
+                )}
               </Paso>
             )}
 

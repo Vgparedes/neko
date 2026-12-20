@@ -77,7 +77,7 @@ export const esClaro = (h: string) => {
 
 /** Cómo va el estampado: imagen (si no hay, se usa el diseño de ejemplo), tamaño (1 = ocupa el área),
  *  corrimiento vertical (alto) y horizontal (x) en px. */
-export type Estampa = { src?: string; escala: number; alto: number; x?: number };
+export type Estampa = { src?: string; escala: number; alto: number; x?: number; vuelta?: boolean };
 
 /** Dibuja en un área de estampado la imagen (o el diseño de ejemplo, que mide `ejemploMedida`),
  *  con el tamaño y la posición de `estampa`. */
@@ -92,14 +92,20 @@ function Estampado({ x, y, w, h, estampa, ejemplo, ejemploMedida = [120, 130], c
   const eh = h * e.escala;
   const ex = x + (w - ew) / 2 + (e.x ?? 0);
   const ey = y + e.alto;
-  if (e.src) {
-    return <image href={e.src} x={ex} y={ey} width={ew} height={eh} preserveAspectRatio="xMidYMin meet" style={mezcla} />;
+  const una = (dx: number) =>
+    e.src ? (
+      <image key={dx} href={e.src} x={ex + dx} y={ey} width={ew} height={eh} preserveAspectRatio="xMidYMin meet" style={mezcla} />
+    ) : (
+      <svg key={dx} x={ex + dx} y={ey} width={ew} height={eh} viewBox={`0 0 ${ejemploMedida[0]} ${ejemploMedida[1]}`} overflow="visible" style={mezcla}>
+        {ejemplo}
+      </svg>
+    );
+  // "Toda la vuelta": el diseño se repite a los costados y el borde de la taza lo corta, como si siguiera por detrás
+  if (e.vuelta) {
+    const paso = ew * 1.08;
+    return <g>{[-paso, 0, paso].map(una)}</g>;
   }
-  return (
-    <svg x={ex} y={ey} width={ew} height={eh} viewBox={`0 0 ${ejemploMedida[0]} ${ejemploMedida[1]}`} overflow="visible" style={mezcla}>
-      {ejemplo}
-    </svg>
-  );
+  return una(0);
 }
 
 /** Remera de frente o de espalda, en cualquier color. Mide 400 x 430. */
