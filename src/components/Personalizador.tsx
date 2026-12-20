@@ -41,7 +41,7 @@ function Paso({ n, titulo, children }: { n: number; titulo: string; children: Re
  *  "doble" = espalda grande + logo chico adelante (la vista previa muestra las dos caras). */
 type EstiloEstampa = {
   nombre: string; escala: number; alto: number; x: number;
-  lado?: "frente" | "espalda"; doble?: boolean; vuelta?: boolean;
+  lado?: "frente" | "espalda"; doble?: boolean;
   aclaracion?: string; // se muestra debajo de los botones cuando está elegido
 };
 const ESTILOS: Partial<Record<Producto["maqueta"], EstiloEstampa[]>> = {
@@ -59,7 +59,7 @@ const ESTILOS: Partial<Record<Producto["maqueta"], EstiloEstampa[]>> = {
   ],
   taza: [
     { nombre: "Centrado", escala: 1, alto: 0, x: 0 },
-    { nombre: "Toda la vuelta", escala: 0.9, alto: 4, x: 0, vuelta: true, aclaracion: "El diseño se repite alrededor de toda la taza, no solo adelante." },
+    { nombre: "De los dos lados", escala: 1, alto: 0, x: 0, doble: true, aclaracion: "El mismo diseño va de un lado y del otro de la taza." },
   ],
 };
 const PECHO = ESTILOS.remera![0];
@@ -90,7 +90,6 @@ export function Personalizador({ productoId, setProductoId, alAgregar }: {
   const [posX, setPosX] = useState(0);
   const [estilo, setEstilo] = useState<string>();
   const [doble, setDoble] = useState(false);
-  const [vuelta, setVuelta] = useState(false);
   const [aviso, setAviso] = useState<string>();
   const [arrastrando, setArrastrando] = useState(false);
   const archivoRef = useRef<HTMLInputElement>(null);
@@ -102,7 +101,6 @@ export function Personalizador({ productoId, setProductoId, alAgregar }: {
     setPosX(e?.x ?? 0);
     setEstilo(e?.nombre);
     setDoble(!!e?.doble);
-    setVuelta(!!e?.vuelta);
     setLado(e?.lado ?? "frente");
   }
 
@@ -120,7 +118,7 @@ export function Personalizador({ productoId, setProductoId, alAgregar }: {
   // En telas o tazas oscuras lo negro de los diseños de Neko pasa a crema (la base A4 es siempre blanca)
   const oscuro = p.maqueta !== "base" && !esClaro(color.hex);
   const src = fuente === "neko" ? srcDiseno(diseno, oscuro) : fuente === "propio" ? imagen?.src : undefined;
-  const estampa: Estampa = { src, escala, alto: corrimiento, x: posX, vuelta };
+  const estampa: Estampa = { src, escala, alto: corrimiento, x: posX };
   const talleValido = (t: { soloCon?: string }) => !t.soloCon || t.soloCon === color.nombre;
   const faltaTalle = !!p.talles && !talle;
   const rotulo = fuente === "neko" ? `Diseño de Neko: ${diseno.nombre}` : fuente === "medida" ? "Diseño a medida" : imagen ? "Tu diseño" : "Diseño de ejemplo";
@@ -210,13 +208,16 @@ export function Personalizador({ productoId, setProductoId, alAgregar }: {
               onDrop={(e) => { e.preventDefault(); setArrastrando(false); leerArchivo(e.dataTransfer.files[0]); }}
               className={`relative grid aspect-square place-items-center overflow-hidden rounded-3xl border min-[1000px]:aspect-[2/3] min-[1280px]:aspect-[4/5] bg-carbon bg-[radial-gradient(circle_at_50%_42%,rgba(255,148,102,.16),transparent_62%)] ${arrastrando ? "border-dashed border-acento-claro" : "border-white/10"}`}
             >
-              {doble && p.maqueta === "remera" ? (
-                // Espalda grande + logo chico adelante: se ven las dos caras
+              {doble ? (
+                // Dos caras: remera = logo chico adelante + espalda grande; taza = el mismo diseño de los dos lados
                 <div className="absolute inset-0 grid grid-cols-2 items-center gap-2 px-[6%]">
-                  {([["frente", { ...estampa, escala: PECHO.escala, alto: PECHO.alto, x: PECHO.x }], ["espalda", estampa]] as const).map(([l, e]) => (
+                  {(p.maqueta === "remera"
+                    ? ([["frente", { ...estampa, escala: PECHO.escala, alto: PECHO.alto, x: PECHO.x }], ["espalda", estampa]] as const)
+                    : ([["frente", estampa], ["espalda", estampa]] as const)
+                  ).map(([l, e]) => (
                     <figure key={l} className="grid justify-items-center gap-3">
                       <MaquetaProducto producto={p} color={color} lado={l} estampa={e} aMedida={fuente === "medida"} className="h-auto w-full drop-shadow-[0_18px_24px_rgba(0,0,0,.5)]" />
-                      <figcaption className="text-[.875rem] text-white/70">{l === "frente" ? "Adelante" : "Espalda"}</figcaption>
+                      <figcaption className="text-[.875rem] text-white/70">{p.maqueta === "remera" ? (l === "frente" ? "Adelante" : "Espalda") : l === "frente" ? "Un lado" : "El otro lado"}</figcaption>
                     </figure>
                   ))}
                 </div>

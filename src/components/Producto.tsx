@@ -16,7 +16,7 @@ export function MaquetaProducto({ producto, color, lado = "frente", estampa, aMe
   if (producto.maqueta === "taza") {
     return (
       <svg viewBox="-10 -44 290 266" className={className} role="img" aria-label={etiqueta}>
-        <Taza tipo={producto.tipoTaza} cuerpo={c.hex} interior={c.interior} estampa={estampa} ejemplo={aMedida ? <DisenoAMedida w={90} h={90} /> : <DisenoTaza />} />
+        <Taza tipo={producto.tipoTaza} cuerpo={c.hex} interior={c.interior} asaIzquierda={lado === "espalda"} estampa={estampa} ejemplo={aMedida ? <DisenoAMedida w={90} h={90} /> : <DisenoTaza />} />
       </svg>
     );
   }

@@ -77,7 +77,7 @@ export const esClaro = (h: string) => {
 
 /** Cómo va el estampado: imagen (si no hay, se usa el diseño de ejemplo), tamaño (1 = ocupa el área),
  *  corrimiento vertical (alto) y horizontal (x) en px. */
-export type Estampa = { src?: string; escala: number; alto: number; x?: number; vuelta?: boolean };
+export type Estampa = { src?: string; escala: number; alto: number; x?: number };
 
 /** Dibuja en un área de estampado la imagen (o el diseño de ejemplo, que mide `ejemploMedida`),
  *  con el tamaño y la posición de `estampa`. */
@@ -92,20 +92,14 @@ function Estampado({ x, y, w, h, estampa, ejemplo, ejemploMedida = [120, 130], c
   const eh = h * e.escala;
   const ex = x + (w - ew) / 2 + (e.x ?? 0);
   const ey = y + e.alto;
-  const una = (dx: number) =>
-    e.src ? (
-      <image key={dx} href={e.src} x={ex + dx} y={ey} width={ew} height={eh} preserveAspectRatio="xMidYMin meet" style={mezcla} />
-    ) : (
-      <svg key={dx} x={ex + dx} y={ey} width={ew} height={eh} viewBox={`0 0 ${ejemploMedida[0]} ${ejemploMedida[1]}`} overflow="visible" style={mezcla}>
-        {ejemplo}
-      </svg>
-    );
-  // "Toda la vuelta": el diseño se repite a los costados y el borde de la taza lo corta, como si siguiera por detrás
-  if (e.vuelta) {
-    const paso = ew * 1.08;
-    return <g>{[-paso, 0, paso].map(una)}</g>;
+  if (e.src) {
+    return <image href={e.src} x={ex} y={ey} width={ew} height={eh} preserveAspectRatio="xMidYMin meet" style={mezcla} />;
   }
-  return una(0);
+  return (
+    <svg x={ex} y={ey} width={ew} height={eh} viewBox={`0 0 ${ejemploMedida[0]} ${ejemploMedida[1]}`} overflow="visible" style={mezcla}>
+      {ejemplo}
+    </svg>
+  );
 }
 
 /** Remera de frente o de espalda, en cualquier color. Mide 400 x 430. */
@@ -168,10 +162,12 @@ export function Remera({ color = "#f4f2ec", lado = "frente", estampa, ejemplo = 
 /** Tipos de taza: cerámica recta, con asa de corazón, con interior de color, o de plástico para chicos */
 export type TipoTaza = "recta" | "corazon" | "interior" | "plastico";
 
-/** Taza con asa a la derecha. Mide 260 x 220. */
-export function Taza({ tipo = "recta", cuerpo = "#f4f2ec", interior, estampa, ejemplo = <DisenoTaza /> }: {
-  tipo?: TipoTaza; cuerpo?: string; interior?: string; estampa?: Estampa; ejemplo?: React.ReactNode;
+/** Taza con asa a la derecha (o a la izquierda, para mostrar "el otro lado"). Mide 260 x 220. */
+export function Taza({ tipo = "recta", cuerpo = "#f4f2ec", interior, estampa, ejemplo = <DisenoTaza />, asaIzquierda = false }: {
+  tipo?: TipoTaza; cuerpo?: string; interior?: string; estampa?: Estampa; ejemplo?: React.ReactNode; asaIzquierda?: boolean;
 }) {
+  // espejar solo el asa y la cucharita (el diseño no se da vuelta)
+  const espejo = asaIzquierda ? "translate(236 0) scale(-1 1)" : undefined;
   const id = useId().replace(/:/g, "");
   const forma = tipo === "plastico" ? "M46 46L54 176Q56 196 76 196H160Q180 196 182 176L190 46Z" : "M40 46V170Q40 196 66 196H170Q196 196 196 170V46Z";
   const asa = tipo === "corazon" ? "M192 84C214 56 252 70 240 104C232 126 210 142 192 156" : "M194 76C246 74 250 160 194 158";
@@ -188,8 +184,10 @@ export function Taza({ tipo = "recta", cuerpo = "#f4f2ec", interior, estampa, ej
         <clipPath id={`taza-${id}`}><path d={forma} /></clipPath>
       </defs>
       {/* asa (en la de interior de color, también del color de adentro) */}
-      <path d={asa} fill="none" stroke={tipo === "interior" ? adentro : mezclar(cuerpo, "#000000", 0.12)} strokeWidth="20" strokeLinecap="round" />
-      <path d={asa} fill="none" stroke="#000" strokeOpacity=".12" strokeWidth="2" transform="translate(4 0)" />
+      <g transform={espejo}>
+        <path d={asa} fill="none" stroke={tipo === "interior" ? adentro : mezclar(cuerpo, "#000000", 0.12)} strokeWidth="20" strokeLinecap="round" />
+        <path d={asa} fill="none" stroke="#000" strokeOpacity=".12" strokeWidth="2" transform="translate(4 0)" />
+      </g>
       <path d={forma} fill={`url(#ceramica-${id})`} />
       {/* estampado: un poco angosto a los costados para que parezca que sigue la curva */}
       <g clipPath={`url(#taza-${id})`}>
@@ -203,7 +201,7 @@ export function Taza({ tipo = "recta", cuerpo = "#f4f2ec", interior, estampa, ej
       <ellipse cx="118" cy="51" rx={tipo === "plastico" ? 56 : 62} ry="7" fill={mezclar(adentro, "#000000", 0.22)} />
       {/* cucharita en la de interior de color */}
       {tipo === "interior" && (
-        <g>
+        <g transform={espejo}>
           <path d="M150 50L190 -14" stroke={adentro} strokeWidth="7" strokeLinecap="round" />
           <ellipse cx="194" cy="-22" rx="9" ry="13" transform="rotate(32 194 -22)" fill={adentro} />
         </g>
