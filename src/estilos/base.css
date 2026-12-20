@@ -1,0 +1,144 @@
+/* =========================================================================
+   Neko · base.css
+   Tailwind v4: los colores, fuentes y tamaños de la marca están en @theme.
+   Con eso aparecen clases como bg-negro, text-acento o text-display.
+   Nada de colores sueltos (bg-orange-600, text-[#123]) en el JSX: todo sale de acá.
+   ========================================================================= */
+@import "tailwindcss";
+
+/* Fuentes locales en public/fonts con nombre fijo, así index.html las puede precargar */
+@font-face { font-family: "Chivo"; src: url("/fonts/chivo-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Chivo"; src: url("/fonts/chivo-500.woff2") format("woff2"); font-weight: 500 700; font-display: swap; }
+/* Serif itálica solo para resaltar una palabra del título ("estampado") */
+@font-face { font-family: "Cormorant Garamond"; src: url("/fonts/cormorant-600-italic.woff2") format("woff2"); font-weight: 600; font-style: italic; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url("/fonts/jetbrains-mono-500.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+
+/* --- El color de acento ---
+   Hay uno solo. "acento" va sobre fondo claro y "acento-claro" sobre fondo oscuro.
+   Para probar los tres de la galería se cambia con ?acento=verde en la dirección. */
+:root {
+  --acento: #a8401a;        /* terracota (5,5:1 sobre crema) */
+  --acento-claro: #ff9466;  /* terracota clara (9:1 sobre negro) */
+}
+:root[data-acento="verde"] { --acento: #1b6a44; --acento-claro: #74d39f; }
+:root[data-acento="azul"] { --acento: #2445cf; --acento-claro: #9db3ff; }
+
+@theme inline {
+  --color-acento: var(--acento);
+  --color-acento-claro: var(--acento-claro);
+}
+
+@theme {
+  /* --- Neutros: negro cálido y crema (nunca blanco puro de fondo) --- */
+  --color-negro: #0e0d0c;       /* secciones oscuras, header y pie */
+  --color-carbon: #1b1917;      /* tarjetas sobre negro */
+  --color-crema: #f5f2ec;       /* fondo claro */
+  --color-papel: #fbf9f5;       /* tarjetas sobre crema */
+  --color-tinta: #161412;       /* texto sobre claro */
+  --color-tinta-suave: #57524c; /* texto secundario sobre claro (6,9:1) */
+
+  /* --- Fuentes --- */
+  --font-sans: "Chivo", Arial, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-serif: "Cormorant Garamond", Georgia, serif;
+
+  /* --- Tamaños: pocos y bien distintos. Nada de texto por debajo de 14 px --- */
+  --text-display: clamp(3rem, 7.4vw, 7.6rem);
+  --text-display--line-height: .94;
+  --text-display--letter-spacing: -.055em;
+  --text-titulo: clamp(2.3rem, 5.2vw, 4.8rem);
+  --text-titulo--line-height: 1.04;
+  --text-titulo--letter-spacing: -.05em;
+  --text-sub: clamp(1.25rem, 1.6vw, 1.6rem);
+  --text-sub--line-height: 1.25;
+  --text-sub--letter-spacing: -.02em;
+  --text-grande: clamp(1.125rem, 1.35vw, 1.3rem);
+  --text-grande--line-height: 1.55;
+  --text-etiqueta: .875rem;
+
+  --ease-krsp: cubic-bezier(.22, .75, .25, 1);
+}
+
+@layer base {
+  :root {
+    --nav: 76px;
+    --gutter: clamp(20px, 5.5vw, 88px);
+    /* Altura a la que arranca el texto del primer panel */
+    --arranque: calc(var(--nav) + clamp(40px, 7vh, 90px));
+    scroll-behavior: smooth;
+    scroll-padding-top: 0;
+  }
+  @media (max-width: 1000px) { :root { --nav: 64px; } }
+
+  body {
+    @apply min-w-[320px] bg-crema font-sans text-[1.0625rem] leading-relaxed text-tinta antialiased;
+  }
+  h1, h2, h3 { @apply font-medium text-balance; }
+  p { text-wrap: pretty; }
+  :focus-visible { @apply rounded-sm outline-2 outline-offset-3 outline-acento; }
+  .oscuro :focus-visible { @apply outline-acento-claro; }
+  button { @apply cursor-pointer; }
+}
+
+/* Piezas que se repiten: una clase propia en vez de la misma tira de utilidades copiada */
+@layer components {
+  .ancho { @apply mx-auto w-[min(100%-2*var(--gutter),1440px)]; }
+  .sec-pad { @apply py-[clamp(80px,10vw,160px)]; }
+  .oscuro { @apply relative isolate bg-negro text-white; }
+
+  /* Etiqueta: punto + monoespaciada en mayúsculas */
+  .etiqueta {
+    @apply inline-flex items-center gap-2.5 font-mono text-etiqueta font-medium tracking-[.1em] uppercase text-acento;
+    &::before { content: ""; @apply size-2 rounded-full bg-current; }
+  }
+  .oscuro .etiqueta { @apply text-acento-claro; }
+
+  /* Etiqueta de sección: marco doble suave, como un sello rectangular. El color sale de text-… */
+  .etiqueta-sello {
+    @apply inline-block rounded-[10px] border border-current px-3.5 py-1.5 font-mono text-etiqueta tracking-[.12em] uppercase outline outline-current/40 outline-offset-[3px];
+  }
+
+  /* Botón lleno: acento sobre claro, acento claro sobre oscuro */
+  .boton {
+    @apply inline-flex min-h-12 items-center justify-center gap-2.5 rounded-full border border-transparent bg-acento px-6 font-medium text-white
+           transition-transform duration-300 ease-krsp hover:-translate-y-0.5;
+    & svg { @apply w-4 transition-transform duration-300 ease-krsp; }
+    &:hover svg { @apply translate-x-1; }
+  }
+  .oscuro .boton { @apply bg-acento-claro text-negro; }
+  /* Botón con borde (el secundario) */
+  .boton-borde { @apply border-current !bg-transparent !text-inherit; }
+
+  /* Link subrayado (se nota sin depender del color) */
+  .subrayado { @apply underline decoration-1 underline-offset-4; }
+
+  /* Palabra resaltada en un título: serif itálica */
+  .resaltada { @apply font-serif text-[1.12em] font-semibold tracking-[-.01em] italic; }
+
+  /* Textura de grano sobre los negros (componente <Ruido />) */
+  .ruido { @apply pointer-events-none absolute inset-0 -z-10 opacity-[.08] mix-blend-overlay; }
+}
+
+/* --- Botón principal: crema tostado con patita, redondeadito, degradé marcado y filo claro arriba --- */
+.bt-patita {
+  background: linear-gradient(180deg, #f8f2e8, #e6d8c0 55%, #c7b291);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .75), inset 0 -2px 0 rgb(120 90 50 / .18), 0 10px 24px -12px rgb(0 0 0 / .7);
+}
+
+/* Cinta de datos que corre */
+@keyframes cinta { to { transform: translateX(-50%); } }
+/* Panel del pedido: entra desde la derecha */
+@keyframes panel-entra { from { transform: translateX(40px); opacity: 0; } }
+
+/* El sello "se estampa": baja desde más grande y queda apenas torcido */
+@keyframes estampar { from { opacity: 0; transform: rotate(-8deg) scale(1.7); } to { opacity: 1; transform: rotate(-8deg) scale(1); } }
+.sello-titulo { transform: rotate(-8deg); animation: estampar .42s var(--ease-krsp) .5s both; }
+/* Aparecer al scrollear (hook useAparecer) */
+html.has-reveal [data-reveal] { transition: opacity .46s var(--ease-krsp), transform .46s var(--ease-krsp); }
+html.has-reveal [data-reveal][data-reveal-state="pending"] { opacity: 0; transform: translateY(8px); }
+
+@media (prefers-reduced-motion: reduce) {
+  :root { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  html.has-reveal [data-reveal] { opacity: 1 !important; transform: none !important; }
+}
