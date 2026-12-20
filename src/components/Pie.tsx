@@ -2,7 +2,7 @@ import { linkWhatsapp, menu, pie, sitio, SITIO_KRSP } from "../contenido";
 import { Huella, Ruido } from "./Detalles";
 import { Sello } from "./Identidad";
 
-/** Pie: llamado final a WhatsApp, links, marca de agua gigante y la firma de KRSp. */
+/** Pie: llamado final a WhatsApp, links y la firma de KRSp. */
 export function Pie() {
   const base = import.meta.env.BASE_URL;
   return (
@@ -41,12 +41,7 @@ export function Pie() {
           </div>
         </div>
 
-        {/* marca de agua: el nombre gigante, casi invisible */}
-        <p aria-hidden="true" className="mt-10 overflow-hidden text-[clamp(110px,24vw,360px)] leading-[.78] font-medium tracking-[-.07em] whitespace-nowrap text-[#1c1a18] select-none">
-          neko
-        </p>
-
-        <div className="mt-8 flex flex-wrap items-center justify-between gap-x-8 gap-y-4 border-t border-white/12 pt-6 text-[.95rem] text-white/60">
+        <div className="mt-10 flex flex-wrap items-center justify-between gap-x-8 gap-y-4 border-t border-white/12 pt-6 text-[.95rem] text-white/60">
           <span>© {new Date().getFullYear()} {sitio.nombre}</span>
           <span className="inline-flex items-center gap-3">
             Página creada por
