@@ -37,6 +37,100 @@ function Paso({ n, titulo, children }: { n: number; titulo: string; children: Re
   );
 }
 
+/** Vista ampliada de la muestra: pantalla completa con zoom (botones, rueda, doble clic, pellizco en el celu)
+ *  y arrastre para recorrerla cuando está acercada. Se cierra con la ✕, Escape o tocando afuera. */
+function VistaAmpliada({ abierto, alCerrar, titulo, children }: {
+  abierto: boolean; alCerrar: () => void; titulo: string; children: React.ReactNode;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [moviendo, setMoviendo] = useState(false);
+  const punteros = useRef(new Map<number, { x: number; y: number }>());
+  const inicio = useRef<{ dist: number; zoom: number; x: number; y: number; pan: { x: number; y: number } } | null>(null);
+
+  useEffect(() => {
+    const d = ref.current;
+    if (!d) return;
+    if (abierto && !d.open) { setZoom(1); setPan({ x: 0, y: 0 }); d.showModal(); }
+    if (!abierto && d.open) d.close();
+  }, [abierto]);
+
+  const fijarZoom = (z: number) => {
+    const nuevo = Math.min(4, Math.max(1, z));
+    setZoom(nuevo);
+    if (nuevo === 1) setPan({ x: 0, y: 0 });
+  };
+
+  const alApretar = (e: React.PointerEvent) => {
+    e.currentTarget.setPointerCapture(e.pointerId);
+    punteros.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const ps = [...punteros.current.values()];
+    inicio.current = {
+      dist: ps.length === 2 ? Math.hypot(ps[0].x - ps[1].x, ps[0].y - ps[1].y) : 0,
+      zoom, x: e.clientX, y: e.clientY, pan,
+    };
+    setMoviendo(true);
+  };
+  const alMover = (e: React.PointerEvent) => {
+    if (!punteros.current.has(e.pointerId) || !inicio.current) return;
+    punteros.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const ps = [...punteros.current.values()];
+    const i = inicio.current;
+    if (ps.length === 2 && i.dist) {
+      // pellizco: acercar o alejar con dos dedos
+      fijarZoom(i.zoom * (Math.hypot(ps[0].x - ps[1].x, ps[0].y - ps[1].y) / i.dist));
+    } else if (zoom > 1) {
+      setPan({ x: i.pan.x + (e.clientX - i.x), y: i.pan.y + (e.clientY - i.y) });
+    }
+  };
+  const alSoltar = (e: React.PointerEvent) => {
+    punteros.current.delete(e.pointerId);
+    inicio.current = null;
+    setMoviendo(false);
+  };
+
+  return (
+    <dialog
+      ref={ref}
+      aria-label={titulo}
+      onClose={alCerrar}
+      onCancel={(e) => { e.preventDefault(); alCerrar(); }}
+      onClick={(e) => { if (e.target === e.currentTarget) alCerrar(); }}
+      className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none bg-negro/95 p-0 text-white backdrop:bg-negro/80"
+    >
+      <div
+        className={`flex h-full w-full touch-none items-center justify-center overflow-hidden select-none ${zoom > 1 ? (moviendo ? "cursor-grabbing" : "cursor-grab") : "cursor-zoom-in"}`}
+        onWheel={(e) => fijarZoom(zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15))}
+        onDoubleClick={() => fijarZoom(zoom > 1 ? 1 : 2.5)}
+        onPointerDown={alApretar}
+        onPointerMove={alMover}
+        onPointerUp={alSoltar}
+        onPointerCancel={alSoltar}
+        onClick={(e) => { if (e.target === e.currentTarget && zoom === 1) alCerrar(); }}
+      >
+        <div
+          className="relative aspect-square w-[min(88vw,82vh)]"
+          style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`, transition: moviendo ? "none" : "transform .25s var(--ease-krsp)" }}
+        >
+          {children}
+        </div>
+      </div>
+
+      <p className="pointer-events-none absolute top-5 left-5 rounded-lg bg-negro/70 px-3 py-1.5 text-[.875rem] text-white/80">{titulo}</p>
+      <button type="button" onClick={alCerrar} aria-label="Cerrar" className="absolute top-4 right-4 grid size-12 place-items-center rounded-full bg-crema text-xl text-negro">✕</button>
+
+      {/* controles de zoom */}
+      <div className="absolute bottom-5 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-xl border border-white/15 bg-negro/80 p-1 backdrop-blur">
+        <button type="button" aria-label="Alejar" onClick={() => fijarZoom(zoom / 1.4)} disabled={zoom <= 1} className="grid size-11 place-items-center rounded-lg text-xl disabled:opacity-35">−</button>
+        <button type="button" onClick={() => fijarZoom(1)} className="min-h-11 min-w-16 rounded-lg font-mono text-[.875rem]" aria-label="Ver entero">{Math.round(zoom * 100)} %</button>
+        <button type="button" aria-label="Acercar" onClick={() => fijarZoom(zoom * 1.4)} disabled={zoom >= 4} className="grid size-11 place-items-center rounded-lg text-xl disabled:opacity-35">+</button>
+      </div>
+      <p className="pointer-events-none absolute right-5 bottom-7 text-[.875rem] text-white/55 max-[700px]:hidden">Rueda o doble clic para acercar · arrastrá para recorrer</p>
+    </dialog>
+  );
+}
+
 /** Estilos de estampado (ubicación y tamaño) según el producto.
  *  "doble" = espalda grande + logo chico adelante (la vista previa muestra las dos caras). */
 type EstiloEstampa = {
@@ -92,6 +186,7 @@ export function Personalizador({ productoId, setProductoId, alAgregar }: {
   const [doble, setDoble] = useState(false);
   const [aviso, setAviso] = useState<string>();
   const [arrastrando, setArrastrando] = useState(false);
+  const [ampliada, setAmpliada] = useState(false); // vista ampliada con zoom
   const archivoRef = useRef<HTMLInputElement>(null);
   const id = useId();
 
@@ -156,6 +251,28 @@ export function Personalizador({ productoId, setProductoId, alAgregar }: {
     };
     lector.readAsDataURL(archivo);
   }
+
+  // La muestra (remera, taza…): se dibuja en la vista previa y en la vista ampliada
+  const muestra = (
+    <>
+              {doble ? (
+                // Dos caras: remera = logo chico adelante + espalda grande; taza = el mismo diseño de los dos lados
+                <div className="absolute inset-0 grid grid-cols-2 items-center gap-2 px-[6%]">
+                  {(p.maqueta === "remera"
+                    ? ([["frente", { ...estampa, escala: PECHO.escala, alto: PECHO.alto, x: PECHO.x }], ["espalda", estampa]] as const)
+                    : ([["frente", estampa], ["espalda", estampa]] as const)
+                  ).map(([l, e]) => (
+                    <figure key={l} className="grid justify-items-center gap-3">
+                      <MaquetaProducto producto={p} color={color} lado={l} estampa={e} aMedida={fuente === "medida"} className="h-auto w-full drop-shadow-[0_18px_24px_rgba(0,0,0,.5)]" />
+                      <figcaption className="text-[.875rem] text-white/70">{p.maqueta === "remera" ? (l === "frente" ? "Adelante" : "Espalda") : l === "frente" ? "Un lado" : "El otro lado"}</figcaption>
+                    </figure>
+                  ))}
+                </div>
+              ) : (
+                <MaquetaProducto producto={p} color={color} lado={lado} estampa={estampa} aMedida={fuente === "medida"} className="absolute inset-0 m-auto h-[78%] w-[78%] drop-shadow-[0_24px_30px_rgba(0,0,0,.5)]" />
+              )}
+    </>
+  );
 
   // Controles de tamaño y altura (se usan en dos lugares según la pantalla)
   const ajustes = src || fuente === "medida" ? (
@@ -223,27 +340,22 @@ export function Personalizador({ productoId, setProductoId, alAgregar }: {
               onDrop={(e) => { e.preventDefault(); setArrastrando(false); leerArchivo(e.dataTransfer.files[0]); }}
               className={`relative grid place-items-center overflow-hidden rounded-3xl border max-[999px]:h-[min(34svh,300px)] min-[1000px]:aspect-[2/3] min-[1280px]:aspect-[4/5] bg-carbon bg-[radial-gradient(circle_at_50%_42%,rgba(255,148,102,.16),transparent_62%)] ${arrastrando ? "border-dashed border-acento-claro" : "border-white/10"}`}
             >
-              {doble ? (
-                // Dos caras: remera = logo chico adelante + espalda grande; taza = el mismo diseño de los dos lados
-                <div className="absolute inset-0 grid grid-cols-2 items-center gap-2 px-[6%]">
-                  {(p.maqueta === "remera"
-                    ? ([["frente", { ...estampa, escala: PECHO.escala, alto: PECHO.alto, x: PECHO.x }], ["espalda", estampa]] as const)
-                    : ([["frente", estampa], ["espalda", estampa]] as const)
-                  ).map(([l, e]) => (
-                    <figure key={l} className="grid justify-items-center gap-3">
-                      <MaquetaProducto producto={p} color={color} lado={l} estampa={e} aMedida={fuente === "medida"} className="h-auto w-full drop-shadow-[0_18px_24px_rgba(0,0,0,.5)]" />
-                      <figcaption className="text-[.875rem] text-white/70">{p.maqueta === "remera" ? (l === "frente" ? "Adelante" : "Espalda") : l === "frente" ? "Un lado" : "El otro lado"}</figcaption>
-                    </figure>
-                  ))}
-                </div>
-              ) : (
-                <MaquetaProducto producto={p} color={color} lado={lado} estampa={estampa} aMedida={fuente === "medida"} className="absolute inset-0 m-auto h-[78%] w-[78%] drop-shadow-[0_24px_30px_rgba(0,0,0,.5)]" />
-              )}
-              <p className="absolute top-4 left-4 rounded-lg bg-negro/70 px-3 py-1.5 text-[.875rem] text-white/80">
+              {/* tocar la muestra la abre en grande */}
+              <button type="button" onClick={() => setAmpliada(true)} aria-label="Ver la muestra en grande" className="absolute inset-0 cursor-zoom-in">
+                {muestra}
+              </button>
+              <p className="pointer-events-none absolute top-4 left-4 rounded-lg bg-negro/70 px-3 py-1.5 text-[.875rem] text-white/80">
                 {rotulo}
               </p>
+              {/* lupa: también abre la vista ampliada */}
+              <button type="button" onClick={() => setAmpliada(true)} aria-label="Ver en grande" title="Ver en grande" className="absolute top-3 right-3 grid size-11 place-items-center rounded-full bg-negro/70 text-white/90 backdrop-blur transition-colors hover:bg-crema hover:text-negro">
+                <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5 21 21M10.5 7.5v6M7.5 10.5h6" /></svg>
+              </button>
               {arrastrando && <p className="absolute inset-x-0 bottom-6 text-center font-medium">Soltá la imagen acá</p>}
             </div>
+            <VistaAmpliada abierto={ampliada} alCerrar={() => setAmpliada(false)} titulo={rotulo}>
+              {muestra}
+            </VistaAmpliada>
 
             {/* ajuste fino a mano: en compu acá abajo; en celu va dentro de los pasos (la vista previa queda fija arriba) */}
             <div className="max-[999px]:hidden">{ajustes}</div>
