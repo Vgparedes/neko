@@ -15,7 +15,7 @@ export const sitio = {
     "Estampados a pedido en CABA y Avellaneda: remeras, tazas, bolsas y bases imantadas con tu diseño, en DTF y sublimación. Subí tu imagen y pedilo por WhatsApp.",
   // REEMPLAZAR: número de WhatsApp con 549 + característica, sin espacios ni guiones.
   // No se muestra escrito en la página: solo va adentro de los botones.
-  whatsapp: "5491100000000",
+  whatsapp: "5491128796683",
 };
 
 /** Arma el link de WhatsApp con el mensaje ya escrito. */
